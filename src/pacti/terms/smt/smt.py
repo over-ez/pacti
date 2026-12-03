@@ -433,6 +433,13 @@ class SmtTermList(TermList):  # noqa: WPS338
         simplify: bool = True,
         tactics_order: Optional[List[int]] = None,
     ) -> Tuple[SmtTermList, TacticStatistics]:
+        terms = self.terms
+        if not refine:
+            linked = [t for t in terms if list_intersection(vars_to_elim, t.vars)]
+            if len(linked) > 1:
+                unlinked = [t for t in terms if not list_intersection(vars_to_elim, t.vars)]
+                terms = unlinked + [SmtTerm(z3.And(*[t.expression for t in linked]))]
+
         new_terms = []
 
         # only keep the context with relevant variables
@@ -442,7 +449,7 @@ class SmtTermList(TermList):  # noqa: WPS338
                 relevant_terms.append(term)
         relevant_context = SmtTermList(relevant_terms)
 
-        for term in self.terms:
+        for term in terms:
             try:
                 new_term, _ = SmtTermList._transform_term(
                     term, relevant_context, vars_to_elim, refine, simplify, tactics_order

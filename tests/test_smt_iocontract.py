@@ -117,3 +117,30 @@ def test_term_rename_and_behavior_substitution_preserve_sorts() -> None:
     assert not term.contains_behavior(
         {Var("flag"): False, Var("temperature"): 2.5, Var("count"): 2}
     )
+
+
+def test_composition_keeps_links_between_terms_through_hidden_variable() -> None:
+    i, h, o, p = z3.Reals("i h o p")
+    first = SmtIoContract.from_z3_terms(
+        input_vars=["i"],
+        output_vars=["h", "o"],
+        assumptions=[],
+        guarantees=[h == i, o == h],
+    )
+    second = SmtIoContract.from_z3_terms(
+        input_vars=["h"],
+        output_vars=["p"],
+        assumptions=[],
+        guarantees=[p >= h],
+    )
+    expected = SmtIoContract.from_z3_terms(
+        input_vars=["i"],
+        output_vars=["o", "p"],
+        assumptions=[],
+        guarantees=[o == i, p >= i],
+    )
+
+    result = first.compose(second)
+
+    assert Var("h") not in result.a.vars + result.g.vars
+    assert result.refines(expected)
