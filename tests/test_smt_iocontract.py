@@ -117,3 +117,18 @@ def test_term_rename_and_behavior_substitution_preserve_sorts() -> None:
     assert not term.contains_behavior(
         {Var("flag"): False, Var("temperature"): 2.5, Var("count"): 2}
     )
+
+
+def test_integer_numerals_are_not_variables() -> None:
+    i, o = z3.Ints("i o")
+    contract = SmtIoContract.from_z3_terms(
+        input_vars=["i"],
+        output_vars=["o"],
+        assumptions=[i >= 0],
+        guarantees=[o == i + 1],
+    )
+
+    variables = contract.a.vars + contract.g.vars
+    assert Var("0") not in variables
+    assert Var("1") not in variables
+    assert set(variables) == {Var("i"), Var("o")}
